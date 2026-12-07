@@ -172,7 +172,7 @@ def patch_vision_pipeline(project_root: Path) -> None:
     (tc / "__init__.py").touch()
 
     code = f'''"""
-TitaniumVision — MANARAH V{VERSION}
+TitaniumVision — Event ReID Engine V{VERSION}
 Generated automatically by patch_vision_pipeline(). Do not edit by hand.
 """
 import os
@@ -403,7 +403,7 @@ class TitaniumVision:
     target.write_text(code, encoding="utf-8")
 
 class QdrantEngine:
-    def __init__(self, path: str = "./qdrant_data", collection_name: str = "manarah_v30"):
+    def __init__(self, path: str = "./qdrant_data", collection_name: str = "event_reid_v30"):
         from qdrant_client import QdrantClient
         self.client          = QdrantClient(path=path)
         self.collection_name = collection_name
@@ -842,11 +842,11 @@ async def lifespan(app: FastAPI):
     from titanium_core.vision import TitaniumVision  
     vision_engine = TitaniumVision()
     db_engine     = QdrantEngine()
-    print(f"[STARTUP] MANARAH V{VERSION} is ready.")
+    print(f"[STARTUP] Event ReID Engine V{VERSION} is ready.")
     yield
-    print("[SHUTDOWN] MANARAH shutting down.")
+    print("[SHUTDOWN] Event ReID Engine shutting down.")
 
-app = FastAPI(title=f"MANARAH ReID V{VERSION}", lifespan=lifespan)
+app = FastAPI(title=f"Event ReID Engine V{VERSION}", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -960,7 +960,7 @@ async def delete_event(event_id: str, admin_key: str = Form(...)):
     return {"status": "deleted", "points_removed": deleted, "event_id": event_id}
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=f"MANARAH ReID Server V{VERSION}")
+    parser = argparse.ArgumentParser(description=f"Event ReID Engine Server V{VERSION}")
     parser.add_argument("--host",       default="0.0.0.0")
     parser.add_argument("--port",       default=8000, type=int)
     parser.add_argument("--reload",     action="store_true")
@@ -986,7 +986,7 @@ def main() -> None:
         return
 
     module_name = Path(__file__).stem
-    print(f"[MANARAH {VERSION}] Starting → http://{args.host}:{args.port}/docs")
+    print(f"[Event ReID Engine {VERSION}] Starting → http://{args.host}:{args.port}/docs")
     uvicorn.run(
         f"{module_name}:app",
         host=args.host,

@@ -5,7 +5,7 @@ This document details the technical implementation of the Event ReID Engine ReID
 ## 1. Detection & Extraction Layer
 
 The system utilizes a dual-inference strategy for initial person discovery:
-- **Facial Embeddings:** InsightFace (Buffalo_L / ArcFace R100) generates high-fidelity 512-dimensional embeddings. It is the primary signal for identity verification.
+- **Facial Embeddings:** InsightFace (buffalo_l, ArcFace) generates high-fidelity 512-dimensional embeddings. It is the primary signal for identity verification.
 - **Person Detection:** YOLO11n-pose provides real-time person bounding boxes and skeleton keypoints, essential for the sartorial analysis phase.
 
 ## 2. Sartorial Collapse Prevention (SCP)
@@ -14,7 +14,7 @@ A major challenge in ReID is "clothing bias"—where the model groups different 
 
 Event ReID Engine implements a **Torso-Only Cropping** mechanism:
 - Uses YOLO11n-pose keypoints (5, 6, 11, 12) to define the anatomical boundaries of the upper body.
-- Crops are processed through **DINOv2 vitb14** (768-d), which has been architected to focus on structural and physiological features rather than color-saturated fabric textures.
+- Crops are processed through **DINOv2 vitb14** (768-d), Cropping away the lower garment and background reduces how much clothing colour drives the match.
 - This decoupling ensures that identity is tracked via morphology, not wardrobe.
 
 ## 3. Adaptive Scoring & IQR Thresholding
@@ -25,8 +25,8 @@ Static thresholds are brittle in varied lighting. Event ReID Engine replaces fix
 
 ## 4. Reciprocal Rank Fusion (RRF)
 
-To achieve sub-second precision, the system fuses independent face and body vector search results using a weighted RRF algorithm:
-- **Face Dominant Weighting:** Face matches are given a 2.5x multiplier in the fusion rank.
+To combine both signals, the system fuses independent face and body vector search results using a weighted RRF algorithm:
+- **Face Dominant Weighting:** When the query person fills more than 50% of the image height or 35% of its area, face matches get a 2.5x multiplier in the fusion rank (k = 60).
 - **Fallback Logic:** In cases where faces are obscured, the system relies on the SCP-weighted body embeddings to maintain identity continuity.
 
 ## 5. Thread-Safe Cluster Management

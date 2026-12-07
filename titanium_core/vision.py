@@ -1,5 +1,5 @@
 """
-TitaniumVision — MANARAH V30.3-Production
+TitaniumVision — Event ReID Engine V30.3-Production
 Generated automatically by patch_vision_pipeline(). Do not edit by hand.
 """
 import os

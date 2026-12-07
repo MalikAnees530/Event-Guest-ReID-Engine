@@ -1,4 +1,4 @@
-﻿# Comprehensive .gitignore for MANARAH Core Engine Production Build
+﻿# Comprehensive .gitignore for the Event ReID Engine
 
 # Legacy Archives & Backups (Explicitly Ignored)
 _legacy_archive/

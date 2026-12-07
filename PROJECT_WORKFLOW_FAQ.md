@@ -3,7 +3,7 @@
 This document provides a comprehensive guide to the Event ReID Engine architecture, workflow, and technical strategies for Lead Engineers and stakeholders.
 
 ### 1. Plain-English Architecture Summary
-The V30.3-Production architecture is an **offline-first, multi-modal biometric search engine**. Unlike traditional search tools that rely solely on facial recognition, Event ReID Engine utilizes a dual-engine approach. It combines **InsightFace** for high-precision facial features and **DINOv2** (Vision Transformers) for morphological body features. These representations are stored in a high-performance **Qdrant Vector Database**, allowing the system to instantly locate wedding guests across thousands of high-resolution photos without ever needing a cloud connection.
+The V30.3-Production architecture is an **offline-first, multi-modal biometric search engine**. Unlike traditional search tools that rely solely on facial recognition, Event ReID Engine utilizes a dual-engine approach. It combines **InsightFace** for high-precision facial features and **DINOv2** (Vision Transformers) for morphological body features. These representations are stored in a high-performance **Qdrant Vector Database**, allowing the system to locate wedding guests across thousands of high-resolution photos without a cloud connection once the model weights are downloaded.
 
 ### 2. Step-by-Step Workflow
 The system processes data through a structured, linear pipeline:
@@ -19,7 +19,7 @@ The system processes data through a structured, linear pipeline:
 ### 3. Core Q&A (For Lead Engineers & Stakeholders)
 
 **Q: How long will it take to search through a 5k or 10k image album?**
-*Answer:* **Sub-second (milliseconds).** Because we use the Qdrant Vector DB, we are not scanning images one by one. Qdrant utilizes HNSW (Hierarchical Navigable Small World) algorithms to mathematically locate the nearest neighboring vectors in high-dimensional space. This means search latency remains nearly flat whether the database contains 1,000 or 50,000 identities.
+*Answer:* Search does not scan images one by one: it compares stored face and body vectors in a local Qdrant collection, so image resolution does not affect search time. The project runs Qdrant in embedded mode and has not published a latency benchmark yet.
 
 **Q: On what basis is the system detecting and matching the image?**
 *Answer:* It relies on a **"Dual-Vector Fusion"** basis. It creates a 512-dimensional geometric map of the face (ArcFace) and a 768-dimensional map of the torso (DINOv2). The system compares the mathematical distance (Cosine Similarity) between the query photo and the database photos to determine identity.
@@ -28,10 +28,10 @@ The system processes data through a structured, linear pipeline:
 *Answer:* The InsightFace (buffalo_l) model is highly robust to varying yaw and pitch angles, mathematically projecting 2D pixels into a 3D embedding space. If a face is completely turned away, obscured, or shadowed, our **Reciprocal Rank Fusion (RRF)** fallback logic automatically shifts the search weight to the DINOv2 body vector to maintain the identity track without a visible face.
 
 **Q: What is the concept regarding "clothing search" and how do we handle everyone wearing similar clothes (like black suits or red dresses)?**
-*Answer:* This is solved via our proprietary **"Sartorial Collapse Prevention."** Standard ReID models often become biased toward clothing color (grouping everyone in black suits together). Event ReID Engine uses YOLO skeleton keypoints (Shoulders 5, 6 and Hips 11, 12) to crop the image *exactly* at the torso. This strips away lower garments and forces the DINOv2 AI to match based on physiological shoulder structure and body morphology rather than fabric color.
+*Answer:* This is addressed by a technique this project calls **"Sartorial Collapse Prevention."** Standard ReID models often become biased toward clothing color (grouping everyone in black suits together). Event ReID Engine uses YOLO skeleton keypoints (Shoulders 5, 6 and Hips 11, 12) to crop the image *exactly* at the torso. This strips away lower garments and forces the DINOv2 AI to match based on physiological shoulder structure and body morphology rather than fabric color.
 
 **Q: How do we prevent false positives (like a lookalike showing up)?**
 *Answer:* We implement two layers of protection: **Adaptive IQR Thresholding**, which dynamically tightens scoring requirements based on the image pool's lighting/quality, and a **strict "85% Hard-Drop Filter"** in our Business Logic Curve. Any match that falls below a calculated 85% confidence is instantly discarded before the user ever sees it.
 
 **Q: Is the system safe if 50 guests upload selfies at the exact same time?**
-*Answer:* **Yes.** The system is architected for concurrency. The face bank is managed by a `ClusterRegistry` utilizing a `threading.RLock()`. It safely queues concurrent API requests and uses atomic file-writing (writing to a `.tmp` file and then replacing) to ensure the JSON registry can never be corrupted by race conditions.
+*Answer:* **Yes.** The system is architected for concurrency. The face bank is managed by a `ClusterRegistry` utilizing a `threading.RLock()`. It safely queues concurrent API requests and uses atomic file-writing (writing to a `.tmp` file and then replacing) to protect the JSON registry from partial writes.
